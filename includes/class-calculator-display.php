@@ -56,14 +56,8 @@ if (!class_exists('Egaline_Calculator_Display')) {
                 'discount_percentage' => min(100.0, max(0.0, (float) (get_post_meta($product_id, '_discount_percentage', true) ?: 0.0))),
             ];
 
-            if ($product->is_type('variable')) {
-                // Keep the calculator disabled until WooCommerce confirms the selected variation.
-                // This prevents adding calculated data for an arbitrary first variation.
-                $metadata['regular_price'] = (float) $product->get_price();
-                $metadata['variation_id'] = '';
-            } else {
-                $metadata['regular_price'] = (float) $product->get_price();
-            }
+            // Leave variation_id empty until WooCommerce confirms the selected variation.
+            $metadata['regular_price'] = (float) $product->get_price();
 
             return $metadata;
         }
@@ -97,8 +91,6 @@ if (!class_exists('Egaline_Calculator_Display')) {
             $variation_id = $metadata['variation_id'];
             $discount_threshold = $metadata['discount_threshold'];
             $discount_percentage = $metadata['discount_percentage'];
-            $discounted_price = $this->calculate_discounted_price($metadata);
-            $show_discounted_price = ($discount_threshold > 0 && $discount_percentage > 0);
             $settings = $this->getSettings();
 
             include $template_path;
@@ -124,17 +116,6 @@ if (!class_exists('Egaline_Calculator_Display')) {
             ];
             $stored = get_option('egaline_calculator_settings', []);
             return is_array($stored) ? array_merge($defaults, $stored) : $defaults;
-        }
-
-        private function calculate_discounted_price(array $metadata): string
-        {
-            $discounted = (float) $metadata['regular_price'];
-
-            if ($metadata['discount_threshold'] > 0 && $metadata['discount_percentage'] > 0) {
-                $discounted -= $metadata['regular_price'] * ($metadata['discount_percentage'] / 100);
-            }
-
-            return $this->format_price($discounted);
         }
 
         private function format_price(float $price): string
